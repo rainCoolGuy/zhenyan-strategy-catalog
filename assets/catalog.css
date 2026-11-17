@@ -95,6 +95,7 @@ code, .mono, .readme-pre {
 }
 .seg button.active { background: var(--chip); color: var(--text); font-weight: 600; }
 .seg button:hover { color: var(--text); }
+/* hide tiny scrollbars only on small screens (mobile) */
 .nav-metrics {
   display: flex; flex-wrap: wrap; gap: 10px 14px;
   font-size: 13px; color: var(--muted); flex: 1; min-width: 0;
@@ -379,6 +380,32 @@ td.eq-thumb-cell {
 .card ul, .panel ul { margin: 0.5rem 0 0; padding-left: 1.2rem; }
 .card li, .panel li { margin: 0.25rem 0; line-height: 1.55; font-size: 13px; }
 
+/* Collapsible long text (mobile default collapsed) */
+.collapsible { position: relative; }
+.collapsible.collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.collapsible-toggle {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 6px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--chip); color: var(--text);
+  font-size: 12px; line-height: 1; cursor: pointer; text-decoration: none;
+  min-height: 32px;
+}
+.collapsible-toggle:hover { border-color: var(--hold); text-decoration: none; }
+.intro-collapsible { margin-bottom: 6px; }
+.quick-links { display: flex; gap: 8px; margin: 6px 0 0; flex-wrap: wrap; }
+.quick-links .qlink {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--chip); color: var(--text); text-decoration: none; font-size: 12px;
+}
+.quick-links .qlink:hover { border-color: var(--hold); text-decoration: none; }
+
 /* Gate */
 body.gate-body {
   min-height: 100vh;
@@ -470,9 +497,18 @@ section h2 { font-size: 1rem; margin: 1.4rem 0 0.6rem; }
   .seg button { padding: 8px 10px; font-size: 12px; }
   .seg button[data-short] { font-size: 0; }
   .seg button[data-short]::before { content: attr(data-short); font-size: 12px; }
+  .seg::-webkit-scrollbar { height: 0; width: 0; }
+  .seg { scrollbar-width: none; }
   .market-bar { margin: 0 0 12px; }
-  .market-bar .seg { width: 100%; }
-  .market-bar .seg button { flex: 1; padding: 8px 8px; }
+  .market-bar .seg,
+  .filter-bar .seg {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 0;
+  }
+  .market-bar .seg button,
+  .filter-bar .seg button { flex: 0 0 auto; padding: 8px 10px; }
   .search { width: 100%; min-width: 0; }
   .nav-actions { width: 100%; }
   .desktop-only { display: none !important; }
@@ -480,6 +516,15 @@ section h2 { font-size: 1rem; margin: 1.4rem 0 0.6rem; }
   .table-wrap { display: none; }
   .hero h1 { font-size: 1.15rem; }
   .chart { height: 280px; }
+  /* Card head mobile-only adjustments to avoid pill/title squeeze */
+  .card-head > :first-child { flex: 1 1 auto; min-width: 0; }
+  .row-card code { word-break: break-all; }
+  .card-title { word-break: break-word; }
+  /* On small screens, avoid nested viewport scroll to prevent iOS Safari cut-offs */
+  html:has(#catalog-table),
+  html:has(#catalog-table) body { height: auto; }
+  html:has(#catalog-table) body { display: block; overflow: auto; }
+  html:has(#catalog-table) .page { display: block; min-height: initial; padding-bottom: 24px; }
 }
 @media (min-width: 701px) {
   .mobile-only { display: none !important; }

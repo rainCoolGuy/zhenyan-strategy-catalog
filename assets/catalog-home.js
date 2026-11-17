@@ -179,4 +179,139 @@
       }
     });
   });
+
+  // Media query shared across setups
+  var MQ = "(max-width: 700px)";
+
+  // Collapsible homepage bottom note on small screens only
+  function applyNote(mobile) {
+    var note = qs(".note");
+    if (!note) return;
+    var btn = note.__zyToggle || note.nextElementSibling;
+    var isBtn = btn && btn.classList && btn.classList.contains("collapsible-toggle") && btn.getAttribute("aria-controls") === (note.id || "");
+    if (!mobile) {
+      // Teardown: remove toggle, reset classes
+      note.classList.remove("collapsible", "collapsed");
+      if (isBtn) { btn.remove(); }
+      note.__zyToggle = null;
+      return;
+    }
+    // Mobile setup (id + classes + toggle)
+    if (!note.id) note.id = "zy-note-collapsible";
+    note.classList.add("collapsible");
+    note.classList.add("collapsed");
+    if (!isBtn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "collapsible-toggle";
+      btn.setAttribute("aria-controls", note.id);
+      note.parentNode.insertBefore(btn, note.nextSibling);
+      note.__zyToggle = btn;
+    }
+    function setLabel() {
+      var collapsed = note.classList.contains("collapsed");
+      btn.textContent = collapsed ? "展开说明" : "收起说明";
+      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }
+    btn.onclick = function (ev) {
+      ev.preventDefault();
+      note.classList.toggle("collapsed");
+      setLabel();
+    };
+    setLabel();
+  }
+
+  // Collapsible intro (top two .lede paragraphs) on small screens only
+  function applyIntro(mobile) {
+    var page = qs(".page");
+    if (!page) return;
+    // Find first consecutive lede paragraphs before market bar
+    var ledes = [];
+    var kids = Array.prototype.slice.call(page.children);
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].classList && kids[i].classList.contains("market-bar")) break;
+      if (kids[i].tagName === "P" && kids[i].classList.contains("lede")) {
+        ledes.push(kids[i]);
+      }
+    }
+    // Locate existing wrap/toggle if any
+    var wrap = qs(".intro-collapsible");
+    var btn = wrap && wrap.__zyToggle || (wrap && wrap.nextElementSibling);
+    var isBtn = btn && btn.classList && btn.classList.contains("collapsible-toggle") &&
+                btn.getAttribute("aria-controls") === (wrap && wrap.id);
+    if (!mobile) {
+      // Teardown: unwrap and remove button
+      if (wrap) {
+        // Move children (lede + quick-links) before wrap
+        var before = wrap.parentNode;
+        var marker = wrap;
+        var toMove = Array.prototype.slice.call(wrap.children);
+        toMove.forEach(function (ch) {
+          if (ch.classList && ch.classList.contains("quick-links")) return; // drop quick-links on desktop
+          before.insertBefore(ch, marker);
+        });
+        wrap.remove();
+      }
+      if (isBtn) btn.remove();
+      return;
+    }
+    if (!ledes.length) return;
+    // Setup for mobile
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "intro-collapsible collapsible";
+      wrap.id = "zy-intro-collapsible";
+      ledes[0].parentNode.insertBefore(wrap, ledes[0]);
+      ledes.forEach(function (el) { wrap.appendChild(el); });
+      // Quick links inside collapsed area; mobile-only视觉
+      var linksBar = document.createElement("div");
+      linksBar.className = "quick-links mobile-only";
+      function mkLink(href, text) {
+        var a = document.createElement("a");
+        a.href = href; a.className = "qlink"; a.textContent = text;
+        return a;
+      }
+      linksBar.appendChild(mkLink("catalog.json", "机器可读"));
+      linksBar.appendChild(mkLink("status.html", "机器人状态"));
+      linksBar.appendChild(mkLink("README.html", "说明"));
+      wrap.appendChild(linksBar);
+    }
+    wrap.classList.add("collapsed");
+    if (!isBtn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "collapsible-toggle";
+      btn.setAttribute("aria-controls", wrap.id);
+      wrap.parentNode.insertBefore(btn, wrap.nextSibling);
+      wrap.__zyToggle = btn;
+    }
+    function setLabelIntro() {
+      var collapsed = wrap.classList.contains("collapsed");
+      btn.textContent = collapsed ? "展开顶部说明" : "收起顶部说明";
+      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }
+    btn.onclick = function (ev) {
+      ev.preventDefault();
+      wrap.classList.toggle("collapsed");
+      setLabelIntro();
+    };
+    setLabelIntro();
+  }
+  function applyResponsiveFeatures() {
+    var m = window.matchMedia(MQ).matches;
+    applyIntro(m);
+    applyNote(m);
+  }
+  // Run once now and also on media change
+  try {
+    var MM = window.matchMedia(MQ);
+    var onChange = function () { applyResponsiveFeatures(); };
+    if (MM.addEventListener) MM.addEventListener("change", onChange);
+    else if (MM.addListener) MM.addListener(onChange);
+  } catch (_) {}
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyResponsiveFeatures);
+  } else {
+    applyResponsiveFeatures();
+  }
 })();
